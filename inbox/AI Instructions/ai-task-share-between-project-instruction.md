@@ -190,11 +190,9 @@ Use this template when submitting cross-project implementation tasks:
 - [ ] Tier 3 (Full - use graphify-out reference)
 
 ### Graphify Queries (if Tier 2)
-```
 graphify query "..."
 graphify path "..." "..."
 graphify explain "..."
-```
 ```
 
 ---
