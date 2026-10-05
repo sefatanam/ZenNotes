@@ -1,5 +1,3 @@
-# AI Agent Task Share - Cross-Project Implementation Instructions
-
 ## Overview
 
 This guide enables efficient extraction and adaptation of implementation details from reference projects into your target codebase using graphify knowledge graphs and direct code reference.

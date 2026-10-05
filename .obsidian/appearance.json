@@ -1,0 +1,9 @@
+{
+  "translucency": true,
+  "accentColor": "#e55e15",
+  "interfaceFontFamily": "ShureTechMono Nerd Font Propo",
+  "textFontFamily": "ShureTechMono Nerd Font Propo",
+  "monospaceFontFamily": "ShureTechMono Nerd Font Propo",
+  "baseFontSizeAction": true,
+  "theme": "obsidian"
+}

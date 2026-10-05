@@ -1,0 +1,221 @@
+{
+  "main": {
+    "id": "e79c4a00180aa504",
+    "type": "split",
+    "children": [
+      {
+        "id": "464bc8ed88866bdf",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "d150040b1a2faa4f",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "inbox/ai/AI agent task share - cross-project implementation instructions.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "AI agent task share - cross-project implementation instructions"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "738265e24e728114",
+    "type": "split",
+    "children": [
+      {
+        "id": "27b1b8023618f9ba",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "bffaad8378965036",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Files"
+            }
+          },
+          {
+            "id": "dfd98e0c231d0cd5",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Search"
+            }
+          },
+          {
+            "id": "c6bafe1abcdacdbf",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-bookmark",
+              "title": "Bookmarks"
+            }
+          },
+          {
+            "id": "76bd03092a601dfd",
+            "type": "leaf",
+            "state": {
+              "type": "word-smith-menu",
+              "state": {},
+              "icon": "word-smith-w",
+              "title": "Word-Smith"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300
+  },
+  "right": {
+    "id": "5387820bef5892af",
+    "type": "split",
+    "children": [
+      {
+        "id": "35c3c21d35e4a18c",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "9127751a565f0af0",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Backlinks"
+            }
+          },
+          {
+            "id": "37c84b3524f82672",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Outgoing links"
+            }
+          },
+          {
+            "id": "13a1e2db42adfa6c",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Tags"
+            }
+          },
+          {
+            "id": "6c0e0ee9c1001978",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "All properties"
+            }
+          },
+          {
+            "id": "b8d837c7d6a9a788",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Outline"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Open quick switcher": false,
+      "graph:Open graph view": false,
+      "canvas:Create new canvas": false,
+      "daily-notes:Open today's daily note": false,
+      "templates:Insert template": false,
+      "command-palette:Open command palette": false,
+      "bases:Create new base": false,
+      "word-smith:Open the Word-Smith menu": false
+    }
+  },
+  "active": "d150040b1a2faa4f",
+  "lastOpenFiles": [
+    "inbox/ai/Agents.md",
+    "inbox/nvim/Neovim Jump & Change List Cheatsheet.md",
+    "inbox/OneClient/How one client load dynamic dropdown list.md",
+    "inbox/article/X-CODE Garbage Cleanup.md",
+    "inbox/Claude_Tips/statusline_design.md",
+    "Untitled.md",
+    "trash/inbox/Welcome.md",
+    "another note.md",
+    "Word-Smith/ws-settings.md",
+    "Word-Smith/ws-structure.md",
+    "Untitled.base",
+    "Untitled 1.canvas",
+    "Untitled.canvas",
+    "2026-10-05.md",
+    "Word-Smith",
+    "inbox/ai/AI agent task share - cross-project implementation instructions.md",
+    "assets/image 2.png",
+    "assets/image.png",
+    "inbox/OneClient/DOC-1453-plan.md"
+  ]
+}
