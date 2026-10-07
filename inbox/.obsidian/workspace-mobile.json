@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "ai/AI agent task share - cross-project implementation instructions.md",
+                "file": "Personal Note/Idea that appears suddenly.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "AI agent task share - cross-project implementation instructions"
+              "title": "Idea that appears suddenly"
             }
           }
         ]
@@ -175,8 +175,10 @@
   },
   "active": "e80504815c01ec06",
   "lastOpenFiles": [
+    "ai/AI agent task share - cross-project implementation instructions.md",
+    "Personal Note/Idea that appears suddenly.md",
+    "Personal Note",
     "article/X-CODE Garbage Cleanup.md",
-    "nvim/Neovim Jump & Change List Cheatsheet.md",
-    "ai/AI agent task share - cross-project implementation instructions.md"
+    "nvim/Neovim Jump & Change List Cheatsheet.md"
   ]
 }
