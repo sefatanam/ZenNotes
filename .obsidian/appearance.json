@@ -5,5 +5,6 @@
   "textFontFamily": "ShureTechMono Nerd Font Propo",
   "monospaceFontFamily": "ShureTechMono Nerd Font Propo",
   "baseFontSizeAction": true,
-  "theme": "obsidian"
+  "theme": "obsidian",
+  "showRibbon": true
 }

@@ -1,7 +1,7 @@
 {
   "primaryNotesLocation": "root",
   "dailyNotes": {
-    "enabled": false,
+    "enabled": true,
     "directory": "Daily Notes",
     "titlePattern": "yyyy-MM-dd",
     "locale": "system",
@@ -29,7 +29,11 @@
   "databasesLocation": {
     "mode": "primary"
   },
+  "tasksLocation": {
+    "mode": "primary"
+  },
   "folderIcons": {},
   "folderColors": {},
-  "favorites": []
+  "favorites": [],
+  "systemFolderPaths": {}
 }
