@@ -104,6 +104,61 @@ chmod +x "$GITDIR/bisect-hooks/post-checkout"
 
 To add another key later, put it in `local-config.json`. The hook doesn't change.
 
+## Line by line
+
+### Setup commands
+
+| Line | What it does | Why |
+| --- | --- | --- |
+| `cd …/universal__worktrees/bisect-2419` | Go into the bisect worktree | Every command below acts on the worktree you run it in. Running them in the main checkout would set things up there |
+| `GITDIR=$(git rev-parse --absolute-git-dir)` | Asks git for this worktree's **private** git folder, as a full path, and stores it in `GITDIR` | A linked worktree has no real `.git` folder. Its `.git` is a *file* pointing to `universal/.git/worktrees/bisect-2419`. That folder belongs to this worktree only, is never committed, and is deleted with the worktree, so it's the right place for the hook and config |
+| `mkdir -p "$GITDIR/bisect-hooks"` | Creates the hooks folder. `-p` means "no error if it exists, create parents if needed" | The hook needs a home. The quotes matter because paths in this repo contain spaces |
+| `git config extensions.worktreeConfig true` | Turns on per-worktree config in the shared repo config | Without it, `git config --worktree` behaves like normal `git config`, which is shared by **all** worktrees. Turning it on has no effect on its own |
+| `git config --worktree core.hooksPath "$GITDIR/bisect-hooks"` | Writes `core.hooksPath` into `$GITDIR/config.worktree`, the config file only this worktree reads | Git now looks for hooks in this folder **only in bisect-2419**. The main checkout and the other worktrees still use `.git/hooks` |
+| `chmod +x "$GITDIR/bisect-hooks/post-checkout"` | Makes the hook executable | Git silently skips hooks that aren't executable. This is the most common "hook never runs" cause |
+
+### `local-config.json`
+
+| Line | Meaning |
+| --- | --- |
+| `"proxyBaseUrl": "https://ecmdev01…/proxy"` | Where the client sends proxy requests. In the repo it's `/proxy` or `http://yourURL:90/proxy` depending on the version, and neither works locally |
+| `"apiBaseUrl": "https://ecmdev01…/integrator"` | Base URL of the backend API. In the repo it's `/integrator`, which is relative to the page, so it would hit `localhost:4200` |
+| `"useSameDomainForProxyUrl": false` | Tells the client not to rewrite the proxy URL to the page's own domain, so the full ecmdev01 URL above is used |
+
+Only these keys are listed. Every other key in `appconfig.json` keeps whatever value the checked-out commit has.
+
+### `post-checkout` hook
+
+| Line | What it does | Why |
+| --- | --- | --- |
+| `#!/bin/sh` | Run this file with the POSIX shell | Git executes the hook as a program, so it needs a shebang |
+| `# post-checkout args: …` | Comment documenting the three arguments git passes | Git calls the hook as `post-checkout <old-HEAD> <new-HEAD> <flag>` |
+| `[ "$3" = "1" ] \|\| exit 0` | If the third argument isn't `1`, stop here successfully | `$3 = 1` means HEAD moved (branch/commit checkout, every bisect step). `$3 = 0` means a file checkout (`git checkout -- file`). Without this line, discarding the config to unblock a checkout would make the hook immediately write it back, and the checkout would stay blocked |
+| `GITDIR="$(git rev-parse --absolute-git-dir)"` | Finds this worktree's private git folder again | The hook runs in a fresh shell, so the `GITDIR` from setup doesn't exist here |
+| `OVERRIDES="$GITDIR/local-config.json"` | Path to the keys file | Kept next to the hook, outside the repo |
+| `TARGET="1. Universal.Client/…/appconfig.json"` | Path of the file to change, relative to the worktree root | Git runs hooks from the worktree root, so a relative path works. Quoted because of the spaces |
+| `python3 - "$TARGET" "$OVERRIDES" <<'EOF'` | Runs Python and feeds it the script between here and `EOF`. `-` means "read the script from stdin", and the two paths become `sys.argv[1]` and `[2]` | Python's `json` module is always available on macOS, whereas `jq` may not be installed. `'EOF'` in quotes stops the shell from expanding `$` inside the Python code |
+| `import json, sys` | Load the JSON and argument modules | |
+| `target, overrides = sys.argv[1], sys.argv[2]` | Take the two paths passed above | |
+| `with open(target) as f: cfg = json.load(f)` | Read **the version of `appconfig.json` this commit has** into a dict | Starting from the commit's own file keeps every key that version expects, so there's nothing to merge |
+| `with open(overrides) as f: cfg.update(json.load(f))` | Overwrite (or add) only the keys from `local-config.json` | `update` replaces existing keys in place and adds missing ones. It's the whole trick: it works whatever the old values were, so it can't conflict |
+| `with open(target, "w") as f:` | Open `appconfig.json` for writing (truncates it) | |
+| `json.dump(cfg, f, indent=2); f.write("\n")` | Write the dict back as JSON with 2-space indent plus a final newline | The formatting may differ from the original (for example, arrays become multi-line). That only shows in `git diff`, and nothing gets committed |
+| `EOF` | End of the Python script | |
+| `[ $? -eq 0 ] && echo "…set" \|\| echo "!! could not…"` | `$?` is Python's exit code: `0` means success | You see the result in lazygit's command log. A failure (for example, the JSON at that commit doesn't parse) is reported, not silent |
+| `if ! git diff --quiet "$1" "$2" -- "*package.json" "*package-lock.json"; then` | Compares the old and new commit, only for those files. `--quiet` prints nothing and exits non-zero when they differ, and `!` flips that | Detects a dependency change between the two commits, which the running dev server can't pick up |
+| `echo "[bisect] !! package.json changed: …"` | Warns you to stop the dev server, `npm install`, and restart | Testing with the wrong `node_modules` gives wrong good/bad marks |
+| `fi` | End of the `if` | |
+
+### Per-step check
+
+| Line | What it does | Why |
+| --- | --- | --- |
+| `git rev-parse --short HEAD` | The commit **actually checked out** | This is the truth |
+| `cat "$(git rev-parse --absolute-git-dir)/BISECT_EXPECTED_REV"` | The commit **bisect wants** you to test, written by `git bisect` before it tries the checkout | lazygit shows this one as "← current" even when the checkout failed. If the two differ, the checkout was refused and you'd be testing the wrong code |
+| `volta run --node 16.20.2 npm install` | Runs `npm install` under Node 16 for this one command | Pins Node without editing `package.json`, so nothing blocks the next checkout |
+| `volta run --node 16.20.2 npm start` | Starts the Angular dev server under Node 16 | Same reason. It watches files and rebuilds after each checkout |
+
 ## Per-step loop
 
 1. **lazygit:** mark the current commit good/bad (`b`). Git checks out the next one, and the hook prints `[bisect] appconfig.json overrides set`.
