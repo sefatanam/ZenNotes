@@ -94,7 +94,7 @@ EOF
 [ $? -eq 0 ] && echo "[bisect] appconfig.json overrides set" || echo "[bisect] !! could not set appconfig.json"
 
 if ! git diff --quiet "$1" "$2" -- "*package.json" "*package-lock.json"; then
-  echo "[bisect] !! package.json changed: stop ng serve, npm install, restart"
+  echo "[bisect] note: package.json changed. node_modules is shared via symlink, do NOT npm install; only if the build fails, mark skip"
 fi
 ```
 
@@ -147,7 +147,7 @@ Only these keys are listed. Every other key in `appconfig.json` keeps whatever v
 | `EOF` | End of the Python script | |
 | `[ $? -eq 0 ] && echo "…set" \|\| echo "!! could not…"` | `$?` is Python's exit code: `0` means success | You see the result in lazygit's command log. A failure (for example, the JSON at that commit doesn't parse) is reported, not silent |
 | `if ! git diff --quiet "$1" "$2" -- "*package.json" "*package-lock.json"; then` | Compares the old and new commit, only for those files. `--quiet` prints nothing and exits non-zero when they differ, and `!` flips that | Detects a dependency change between the two commits, which the running dev server can't pick up |
-| `echo "[bisect] !! package.json changed: …"` | Warns you to stop the dev server, `npm install`, and restart | Testing with the wrong `node_modules` gives wrong good/bad marks |
+| `echo "[bisect] note: package.json changed …"` | Informational only | `node_modules` is a symlink to the main checkout, so reinstalling would damage develop's setup. The note just tells you why a build might fail at this step (then: `skip`) |
 | `fi` | End of the `if` | |
 
 ### Per-step check
@@ -156,7 +156,6 @@ Only these keys are listed. Every other key in `appconfig.json` keeps whatever v
 | --- | --- | --- |
 | `git rev-parse --short HEAD` | The commit **actually checked out** | This is the truth |
 | `cat "$(git rev-parse --absolute-git-dir)/BISECT_EXPECTED_REV"` | The commit **bisect wants** you to test, written by `git bisect` before it tries the checkout | lazygit shows this one as "← current" even when the checkout failed. If the two differ, the checkout was refused and you'd be testing the wrong code |
-| `volta run --node 16.20.2 npm install` | Runs `npm install` under Node 16 for this one command | Pins Node without editing `package.json`, so nothing blocks the next checkout |
 | `volta run --node 16.20.2 npm start` | Starts the Angular dev server under Node 16 | Same reason. It watches files and rebuilds after each checkout |
 
 ## Per-step loop
@@ -167,11 +166,20 @@ Only these keys are listed. Every other key in `appconfig.json` keeps whatever v
    git rev-parse --short HEAD
    cat "$(git rev-parse --absolute-git-dir)/BISECT_EXPECTED_REV"   # must match
    ```
-3. If the hook printed `package.json changed`, stop the dev server and run `volta run --node 16.20.2 npm install` in `ClientApp`.
+3. **No `npm install` per step.** See "node_modules is a symlink" below.
 4. Run or keep running `volta run --node 16.20.2 npm start`. It rebuilds by itself when files change.
 5. Hard-reload the browser and test "Move to folder". Repeat until git prints `<sha> is the first bad commit`.
 
 If a commit doesn't build for unrelated reasons, mark it **skip**. Don't guess.
+
+## node_modules is a symlink: no npm install per step
+
+In `bisect-2419`, `ClientApp/node_modules` is a **symlink** to the main checkout's `universal/…/ClientApp/node_modules` (develop's packages). So:
+
+- **Never run `npm install` in the worktree.** It would install the old commit's versions into the main checkout's `node_modules` through the link and break your develop setup.
+- **You don't need it anyway.** In this range, Angular stays `11.2.14` and TypeScript `4.0.8` (checked at `244984416`, `955120830`, `cf48c91f6` and `d6f173eb5`). Only 4 commits touch `package.json` (ONE-1602, ONE-1684 ×2, ONE-1758), and they're version pins or security fixes. Develop's packages run all of these commits.
+- If a commit doesn't build because of a missing package, mark it **`skip`**. Don't reinstall.
+- Check it yourself: `git show <sha>:"1. Universal.Client/metasonic.Universal.Client/ClientApp/package.json" | grep '"@angular/core"'` for each end of the range. If the major versions differ, a shared `node_modules` isn't safe and the worktree needs its own (`rm node_modules` link, then `npm ci`).
 
 ## What went wrong with v1 (and the fix)
 
@@ -198,7 +206,7 @@ git bisect bad cf48c91f6
 | HEAD ≠ `BISECT_EXPECTED_REV` after a mark | Checkout refused (local changes would be overwritten) | `git checkout -- "<appconfig.json path>"`, then `git checkout $(cat $GITDIR/BISECT_EXPECTED_REV)`. The hook sets the keys again |
 | `you need to resolve your current index first` | A file is in conflict (`UU` in `git status`) | `git checkout HEAD -- <file>` |
 | `[bisect] !! could not set appconfig.json` | The JSON at that commit doesn't parse, or the path changed | Look at the file. Edit by hand for this step |
-| `[bisect] !! package.json changed` | Dependencies differ between commits | `volta run --node 16.20.2 npm install`, restart the dev server |
+| `[bisect] note: package.json changed` | Dependencies differ between commits | Nothing, because `node_modules` is shared. Only if the build fails: mark `skip` |
 | An untracked `src/app/services/generated/` folder | Created by the build | Harmless. It only blocks a checkout if a commit starts tracking those files; then delete it |
 | App looks like the wrong version | Browser or Angular cache, or HEAD didn't move | Check HEAD first, then hard-reload or restart the dev server |
 | Hook never runs | `core.hooksPath` not set, or the file isn't executable | `git config --worktree --get core.hooksPath`; `chmod +x` |
