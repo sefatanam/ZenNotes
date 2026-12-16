@@ -27,7 +27,7 @@ ONE-1700 first shipped in `OneClient_1.0.64`.
 
 ## Problem
 
-Running the client locally needs edits to tracked JSON config files. Those edits:
+Running the client locally needs edits to tracked files: `config.json` and the `package.json` next to it. Those edits:
 
 1. must **never be committed**, and
 2. must be in place after **every** checkout that bisect does, or the app can't run.
@@ -61,16 +61,33 @@ cd /path/to/bisect-2419
 GITDIR=$(git rev-parse --absolute-git-dir)      # .../.git/worktrees/bisect-2419
 mkdir -p "$GITDIR/bisect-hooks"
 
-# 1. Save the local config edits as a patch
-git diff -- "path/to/config.json" > "$GITDIR/config.patch"
-#    (list several files if needed; quote paths, the repo has "1. Universal.Client/...")
+# 1. Save ALL local-only edits as one patch (config.json AND package.json)
+git diff -- "path/to/config.json" "path/to/package.json" > "$GITDIR/config.patch"
+#    quote paths, the repo has "1. Universal.Client/..."
 
 # 2. Hooks for this worktree only
 git config extensions.worktreeConfig true
 git config --worktree core.hooksPath "$GITDIR/bisect-hooks"
 ```
 
-Check that the patch isn't empty: `cat "$GITDIR/config.patch"`.
+Check that the patch contains every file: `grep '^diff --git' "$GITDIR/config.patch"` should list both `config.json` and `package.json`.
+
+### Adding another local-only file later
+
+The hook doesn't care which files are in the patch, so you don't need to touch the hook or its settings. Only the patch has to be made again. This happened here: the setup first covered only `config.json`, and then `package.json` also needed a local edit.
+
+```sh
+cd /path/to/bisect-2419
+GITDIR=$(git rev-parse --absolute-git-dir)
+
+# 1. config.json is already applied by the hook. Now make the package.json edit by hand.
+# 2. Make the patch again from BOTH files (this replaces the old one)
+git diff -- "path/to/config.json" "path/to/package.json" > "$GITDIR/config.patch"
+# 3. Check
+grep '^diff --git' "$GITDIR/config.patch"
+```
+
+This works in the middle of a bisect too. Re-run `npm install` if the `package.json` edit affects dependencies.
 
 ### The hook: `$GITDIR/bisect-hooks/post-checkout`
 
@@ -125,7 +142,8 @@ If one commit doesn't build for unrelated reasons, mark it **skip**. Don't guess
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| `Your local changes ... would be overwritten by checkout` | The next commit changes your config file, so git won't carry your edit over | `git checkout -- "path/to/config.json"`, mark the commit again; the hook re-applies the patch |
+| `Your local changes ... would be overwritten by checkout` | The next commit changes one of your patched files (`config.json` or `package.json`), so git won't carry your edit over | `git checkout -- "path/to/config.json" "path/to/package.json"`, mark the commit again; the hook re-applies the patch. Because of the `$3` check, this file-level checkout doesn't re-trigger the hook |
+| `package.json` conflict after a step | The commit changed dependencies next to your local edit | Fix the markers (keep both changes), `npm install`, restart `ng serve` |
 | `[bisect] !! config conflict` | The config changed a lot at this commit | Fix the conflict markers in the JSON by hand. If it keeps happening, regenerate the patch from this version |
 | `[bisect] !! package.json changed` | Dependencies differ between commits | Stop `ng serve`, `npm install`, restart |
 | App behaves as if it's an older version | Browser or Angular cache | Hard reload. Restart `ng serve` if needed |
