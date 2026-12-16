@@ -1,4 +1,4 @@
-How to `git bisect` a frontend regression in a separate worktree when the app needs local JSON config edits that must never be committed. A worktree-only `post-checkout` hook re-applies the config after every step, so you can mark commits in lazygit and test in the browser without fixing config by hand. Written while hunting the ONE-2419 "Move to folder" bug in `universal`.
+How to `git bisect` a frontend regression in a separate worktree when the app needs local config that must never be committed. A worktree-only `post-checkout` hook sets the config after every step, and Node is pinned on the command line instead of in `package.json`. That way you can mark commits in lazygit and test in the browser without fixing anything by hand. Written while hunting the ONE-2419 "Move to folder" bug in `universal`. Version 2: version 1 (a patch-based hook) broke in practice, see "What went wrong with v1".
 
 ## Situation
 
@@ -14,101 +14,85 @@ Recent commits on that template:
 | `867b712af` | 2025-11-14 | ONE-1700 | Removes the `[isToOpenDocView]` binding and `@Input`, reworks `action-renderer`, `uc-tile-click-view.directive`, `view-document.service` | **Main suspect** (tile actions) |
 | `bc9df570d` | 2025-08-21 | ONE-1609 | Search highlight in tiles | Unlikely |
 
-### Range to bisect
+### Range actually bisected
 
-| Mark | Version | Why |
+| Mark | Commit | Version |
 | --- | --- | --- |
-| good | `OneClient_1.0.63` | Last release before ONE-1700. If it's already broken there, fall back to `OneClient_1.0.62` |
-| bad | `develop` (or `OneClient_1.0.67.2`) | Bug is present |
+| good | `244984416` ONE-1071 | `OneClient_1.0.56` |
+| bad | `d6f173eb5` | develop tip (1.0.67+88) |
+| bad | `cf48c91f6` ONE-1783 | 1.0.63+39 (between .63 and .64) |
 
-ONE-1700 first shipped in `OneClient_1.0.64`.
+About 339 commits, so about 8–9 steps. ONE-1700 (`867b712af`) is inside the range, and it first shipped in `OneClient_1.0.64`.
 
-**Shortcut before a full bisect:** test `OneClient_1.0.63` and `OneClient_1.0.64`. If the button works in .63 and is broken in .64, test `867b712af^` and `867b712af`. If the first works and the second fails, ONE-1700 is the cause and you're done.
+**Shortcut:** test `867b712af^` and `867b712af`. If the first works and the second fails, ONE-1700 is the cause and you're done.
 
 ## Problem
 
-Running the client locally needs edits to tracked files: `config.json` and the `package.json` next to it. Those edits:
+Running the client locally needs two things that must **never be committed**:
 
-1. must **never be committed**, and
-2. must be in place after **every** checkout that bisect does, or the app can't run.
+| What | Where | Why it's needed |
+| --- | --- | --- |
+| Dev server URLs | `ClientApp/src/assets/appconfig.json`: `apiBaseUrl`, `proxyBaseUrl`, `useSameDomainForProxyUrl` | Point the client at the ecmdev01 backend |
+| Node 16 | `ClientApp/package.json`: `"volta": {"node": "16.20.2"}` | The old Angular build doesn't run on the default Node 24 |
 
-Doing this by hand at each of ~10 bisect steps is slow and easy to get wrong. And lazygit runs the checkouts, so you can't wrap `git bisect good/bad` in your own script.
+Both must be in place after **every** checkout that bisect does. lazygit runs the checkouts, so you can't wrap `git bisect good/bad` in your own script.
 
-## Strategy
+## Strategy (v2, works)
 
-Three pieces:
+1. **A dedicated worktree** (`bisect-2419`). The bisect never touches your main checkout.
+2. **Node is pinned on the command line, not in `package.json`.** `volta run --node 16.20.2 npm start`. `package.json` changes in many commits of the range, and any local edit to it blocks those checkouts.
+3. **The config keys are set by the hook, not patched in.** A small `local-config.json` holds just the keys. After every HEAD move, the `post-checkout` hook loads whatever `appconfig.json` the commit has, overwrites those keys and writes the file back. There's nothing to merge, so it never conflicts and it works on any version of the file.
+4. **The hook runs only in this worktree.** `extensions.worktreeConfig = true`, then `git config --worktree core.hooksPath <dir>`. Hooks in the shared `.git/hooks` would run in every worktree.
 
-1. **A dedicated worktree** (`bisect-2419`). The bisect never touches your main checkout, and you can keep working there.
-2. **The config edits saved as a patch.** A patch merges into whichever version of the file a commit has (`git apply --3way`). Copying a whole file would overwrite structure changes from other versions.
-3. **A `post-checkout` hook that only this worktree uses.** Git runs it after every checkout, including the ones bisect does from lazygit, and it applies the patch.
+Everything lives in the worktree's private git dir, `$(git rev-parse --absolute-git-dir)` (here `universal/.git/worktrees/bisect-2419`). Git never commits anything there, and `git worktree remove` deletes it.
 
-Hooks normally live in the shared `.git/hooks`, so every worktree would run them. To limit a hook to one worktree:
-
-- `extensions.worktreeConfig = true` lets each worktree have its own config (`config.worktree`).
-- `git config --worktree core.hooksPath <dir>` then points **only this worktree** at its own hooks folder.
-
-The hook and patch go in the worktree's private git dir, `$(git rev-parse --absolute-git-dir)` (e.g. `universal/.git/worktrees/bisect-2419`). Git never commits anything there, and `git worktree remove` deletes it. Nothing is left in `$HOME` or the repo.
-
-> Side note: `~` means your **home folder** (`/Users/anam`), not the system root `/`. `mkdir -p ~/x` creates `/Users/anam/x`. Using the worktree git dir avoids even that.
+> `~` is your **home folder** (`/Users/anam`), not the system root `/`. The worktree git dir avoids putting files in either.
 
 ## One-time setup
 
-Run these inside the worktree, **while the config files are edited the way you need them**:
-
 ```sh
-cd /path/to/bisect-2419
-
-GITDIR=$(git rev-parse --absolute-git-dir)      # .../.git/worktrees/bisect-2419
+cd /Users/anam/Documents/repos/work/universal__worktrees/bisect-2419
+GITDIR=$(git rev-parse --absolute-git-dir)
 mkdir -p "$GITDIR/bisect-hooks"
 
-# 1. Save ALL local-only edits as one patch (config.json AND package.json)
-git diff -- "path/to/config.json" "path/to/package.json" > "$GITDIR/config.patch"
-#    quote paths, the repo has "1. Universal.Client/..."
-
-# 2. Hooks for this worktree only
 git config extensions.worktreeConfig true
 git config --worktree core.hooksPath "$GITDIR/bisect-hooks"
 ```
 
-Check that the patch contains every file: `grep '^diff --git' "$GITDIR/config.patch"` should list both `config.json` and `package.json`.
+### `$GITDIR/local-config.json`: only the keys to change
 
-### Adding another local-only file later
-
-The hook doesn't care which files are in the patch, so you don't need to touch the hook or its settings. Only the patch has to be made again. This happened here: the setup first covered only `config.json`, and then `package.json` also needed a local edit.
-
-```sh
-cd /path/to/bisect-2419
-GITDIR=$(git rev-parse --absolute-git-dir)
-
-# 1. config.json is already applied by the hook. Now make the package.json edit by hand.
-# 2. Make the patch again from BOTH files (this replaces the old one)
-git diff -- "path/to/config.json" "path/to/package.json" > "$GITDIR/config.patch"
-# 3. Check
-grep '^diff --git' "$GITDIR/config.patch"
+```json
+{
+  "proxyBaseUrl": "https://ecmdev01-hb-t.allgeier-it.de/proxy",
+  "apiBaseUrl": "https://ecmdev01-hb-t.allgeier-it.de/integrator",
+  "useSameDomainForProxyUrl": false
+}
 ```
 
-This works in the middle of a bisect too. Re-run `npm install` if the `package.json` edit affects dependencies.
-
-### The hook: `$GITDIR/bisect-hooks/post-checkout`
+### `$GITDIR/bisect-hooks/post-checkout`
 
 ```sh
 #!/bin/sh
 # post-checkout args: $1 = previous HEAD, $2 = new HEAD, $3 = 1 for a branch checkout, 0 for a file checkout
-PATCH="$(git rev-parse --absolute-git-dir)/config.patch"
+# Sets local-only keys in appconfig.json after every HEAD move (bisect steps).
+# It writes the keys directly instead of patching, so the result never conflicts, whatever the file's version.
 
-# Only react to HEAD moves, not `git checkout -- file`
 [ "$3" = "1" ] || exit 0
 
-# Idempotent: if the patch reverses cleanly, it's already applied
-if git apply --reverse --check "$PATCH" 2>/dev/null; then
-  echo "[bisect] config already applied"
-elif git apply --3way "$PATCH"; then
-  echo "[bisect] config applied"
-else
-  echo "[bisect] !! config conflict, fix by hand"
-fi
+GITDIR="$(git rev-parse --absolute-git-dir)"
+OVERRIDES="$GITDIR/local-config.json"
+TARGET="1. Universal.Client/metasonic.Universal.Client/ClientApp/src/assets/appconfig.json"
 
-# ng serve won't notice dependency changes
+python3 - "$TARGET" "$OVERRIDES" <<'EOF'
+import json, sys
+target, overrides = sys.argv[1], sys.argv[2]
+with open(target) as f: cfg = json.load(f)
+with open(overrides) as f: cfg.update(json.load(f))
+with open(target, "w") as f:
+    json.dump(cfg, f, indent=2); f.write("\n")
+EOF
+[ $? -eq 0 ] && echo "[bisect] appconfig.json overrides set" || echo "[bisect] !! could not set appconfig.json"
+
 if ! git diff --quiet "$1" "$2" -- "*package.json" "*package-lock.json"; then
   echo "[bisect] !! package.json changed: stop ng serve, npm install, restart"
 fi
@@ -118,61 +102,76 @@ fi
 chmod +x "$GITDIR/bisect-hooks/post-checkout"
 ```
 
-**Test the hook before bisecting:** run `git checkout HEAD~1` (then `git checkout -` to go back) and confirm `[bisect] config ...` is printed. In lazygit, the hook's output shows in the command log.
+To add another key later, put it in `local-config.json`. The hook doesn't change.
 
 ## Per-step loop
 
-1. **Terminal 1:** `ng serve` in the worktree's `ClientApp`. Leave it running; it rebuilds when the files change.
-2. **lazygit:** start the bisect (`b` on the bad commit, then mark the good one). After that, `b` marks the current commit good or bad.
-3. Git checks out the next commit, and the hook puts the config back.
-4. Wait for `ng serve` to finish rebuilding, reload the browser (a hard reload is safest) and test "Move to folder".
-5. Mark it in lazygit. Repeat until git prints `<sha> is the first bad commit`.
+1. **lazygit:** mark the current commit good/bad (`b`). Git checks out the next one, and the hook prints `[bisect] appconfig.json overrides set`.
+2. **Check that HEAD really moved.** lazygit's "← current" is the commit bisect *wants*, not the one you're on:
+   ```sh
+   git rev-parse --short HEAD
+   cat "$(git rev-parse --absolute-git-dir)/BISECT_EXPECTED_REV"   # must match
+   ```
+3. If the hook printed `package.json changed`, stop the dev server and run `volta run --node 16.20.2 npm install` in `ClientApp`.
+4. Run or keep running `volta run --node 16.20.2 npm start`. It rebuilds by itself when files change.
+5. Hard-reload the browser and test "Move to folder". Repeat until git prints `<sha> is the first bad commit`.
 
-Equivalent CLI start, for reference:
+If a commit doesn't build for unrelated reasons, mark it **skip**. Don't guess.
+
+## What went wrong with v1 (and the fix)
+
+| # | What happened | Why | Fix |
+| --- | --- | --- | --- |
+| 1 | lazygit showed `95512083 ← current`, but HEAD stayed on develop. Testing then would have tested develop | Local edits to `package.json` and `appconfig.json`, and both files differ at the target commit, so git **refused** the checkout. lazygit still shows the bisect's expected commit as "current" | Discard the edits, then `git checkout $(cat $GITDIR/BISECT_EXPECTED_REV)`. Always compare HEAD with `BISECT_EXPECTED_REV` after a mark |
+| 2 | Patching `package.json` (the volta pin) | `package.json` changes in a lot of commits of the range, so it keeps blocking checkouts | Don't touch `package.json`. Use `volta run --node 16.20.2 …` |
+| 3 | `git apply --3way` of the `appconfig.json` patch → `[bisect] !! config conflict`, file left `UU` | The URL lines differ between versions (`/proxy`, `http://yourURL:90/proxy`, …), so the 3-way merge conflicts. A conflict in the index **blocks every further checkout** (`you need to resolve your current index first`) | Replace the patch with the "set keys" hook above. To get out of a conflict: `git checkout HEAD -- "<appconfig.json path>"` |
+| 4 | The bisect was suddenly gone (`We are not bisecting`) | A `git bisect reset` happened (in lazygit). The reflog shows `checkout: moving from bisect-2419 to bisect-2419` | Start again with the same marks. `git bisect log` before a reset is a good habit, since you can replay it with `git bisect replay <file>` |
+
+Restarting with the same marks:
 
 ```sh
 git bisect start
-git bisect bad develop
-git bisect good OneClient_1.0.63
+git bisect bad d6f173eb5
+git bisect good 244984416
+git bisect bad cf48c91f6
 ```
-
-If one commit doesn't build for unrelated reasons, mark it **skip**. Don't guess good or bad.
 
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| `Your local changes ... would be overwritten by checkout` | The next commit changes one of your patched files (`config.json` or `package.json`), so git won't carry your edit over | `git checkout -- "path/to/config.json" "path/to/package.json"`, mark the commit again; the hook re-applies the patch. Because of the `$3` check, this file-level checkout doesn't re-trigger the hook |
-| `package.json` conflict after a step | The commit changed dependencies next to your local edit | Fix the markers (keep both changes), `npm install`, restart `ng serve` |
-| `[bisect] !! config conflict` | The config changed a lot at this commit | Fix the conflict markers in the JSON by hand. If it keeps happening, regenerate the patch from this version |
-| `[bisect] !! package.json changed` | Dependencies differ between commits | Stop `ng serve`, `npm install`, restart |
-| App behaves as if it's an older version | Browser or Angular cache | Hard reload. Restart `ng serve` if needed |
-| Hook never runs | `core.hooksPath` not set for the worktree, or the file isn't executable | `git config --worktree --get core.hooksPath`; `chmod +x` |
+| HEAD ≠ `BISECT_EXPECTED_REV` after a mark | Checkout refused (local changes would be overwritten) | `git checkout -- "<appconfig.json path>"`, then `git checkout $(cat $GITDIR/BISECT_EXPECTED_REV)`. The hook sets the keys again |
+| `you need to resolve your current index first` | A file is in conflict (`UU` in `git status`) | `git checkout HEAD -- <file>` |
+| `[bisect] !! could not set appconfig.json` | The JSON at that commit doesn't parse, or the path changed | Look at the file. Edit by hand for this step |
+| `[bisect] !! package.json changed` | Dependencies differ between commits | `volta run --node 16.20.2 npm install`, restart the dev server |
+| An untracked `src/app/services/generated/` folder | Created by the build | Harmless. It only blocks a checkout if a commit starts tracking those files; then delete it |
+| App looks like the wrong version | Browser or Angular cache, or HEAD didn't move | Check HEAD first, then hard-reload or restart the dev server |
+| Hook never runs | `core.hooksPath` not set, or the file isn't executable | `git config --worktree --get core.hooksPath`; `chmod +x` |
 
 ## Options I ruled out
 
 | Option | Why not |
 | --- | --- |
 | Editing the config by hand each step | Slow, easy to forget, and a forgotten step gives you a wrong good/bad mark |
-| Wrapper script around `git bisect good/bad` | Works on the CLI, but lazygit runs the checkout itself |
-| `git update-index --skip-worktree` | Checkout **fails** as soon as a commit changes the file, which is the exact case you have to handle |
-| Copying whole config files back in | Overwrites structure changes from other versions; a patch merges instead |
-| Hook in the shared `.git/hooks` | Would run in every worktree, including the main one |
+| `git apply --3way` patch in the hook (v1) | Conflicts whenever the edited lines differ across versions, and the conflict blocks the next checkout |
+| Local `package.json` edit for the Node version | Blocks every checkout where `package.json` changed |
+| Wrapper script around `git bisect good/bad` | lazygit runs the checkout itself |
+| `git update-index --skip-worktree` | Checkout **fails** as soon as a commit changes the file |
+| Hook in the shared `.git/hooks` | Would run in every worktree |
 
 ## Cleanup
 
 ```sh
-git bisect reset                                  # back to where you started
-git config --worktree --unset core.hooksPath      # stop the hook
-# when completely done:
-git worktree remove bisect-2419                   # also deletes the hook + patch in the worktree git dir
+git bisect reset
+git config --worktree --unset core.hooksPath
+git worktree remove bisect-2419     # also deletes the hook + local-config.json
 ```
 
 `extensions.worktreeConfig` can stay `true`. It's harmless.
 
 ## How it works
 
-- Git keeps **local edits across a checkout** when the target commit doesn't change that file. So most bisect steps don't touch your config, and the hook just says "already applied". The hook only matters when a commit does change the file.
-- `post-checkout` gets `$1` (old HEAD), `$2` (new HEAD) and `$3` (branch checkout flag). Bisect steps are HEAD moves (`$3 = 1`), so file-level `git checkout -- file` doesn't trigger the patch.
-- `git apply --reverse --check` succeeds only if the patch is already applied. That makes the hook idempotent, so running it twice never applies the patch twice.
-- `--3way` uses the blob ids in the patch to do a real merge. If the merge fails, git leaves conflict markers instead of silently writing a broken config.
+- Git keeps **local edits across a checkout** when the target commit doesn't change that file. It refuses the checkout when the commit *does* change it. So the fewer tracked files you edit, the fewer refused steps: here only `appconfig.json` is edited.
+- `post-checkout` gets `$1` (old HEAD), `$2` (new HEAD) and `$3` (1 = HEAD moved). `git checkout -- file` passes `$3 = 0`, so discarding the edit doesn't immediately put it back.
+- Setting keys (load → update → dump) is idempotent and doesn't depend on the version. The result is the same however many times it runs, and it doesn't care what the other lines look like. Patching depends on the surrounding lines staying the same.
+- lazygit marks `BISECT_EXPECTED_REV` as "current". Only `HEAD` tells you what's really checked out.
