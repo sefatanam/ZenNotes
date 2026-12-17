@@ -1,0 +1,30 @@
+{
+  "name": "Node (isolated)",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24-bookworm",
+  "remoteUser": "node",
+  "mounts": [
+    "source=${localWorkspaceFolderBasename}-node_modules,target=${containerWorkspaceFolder}/node_modules,type=volume"
+  ],
+  "containerEnv": {
+    "HOST": "0.0.0.0",
+    "CHOKIDAR_USEPOLLING": "true",
+    "CHOKIDAR_INTERVAL": "1000",
+    "WATCHPACK_POLLING": "true",
+    "NODEMON_LEGACY_WATCH": "true"
+  },
+  "forwardPorts": [3000, 5173, 8080],
+  "portsAttributes": {
+    "3000": { "label": "App (3000)", "onAutoForward": "notify" },
+    "5173": { "label": "Vite (5173)", "onAutoForward": "notify" },
+    "8080": { "label": "App (8080)", "onAutoForward": "notify" }
+  },
+  "postCreateCommand": "bash .devcontainer/install-deps.sh",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode"
+      ]
+    }
+  }
+}

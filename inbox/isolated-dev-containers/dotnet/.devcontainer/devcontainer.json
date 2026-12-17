@@ -1,0 +1,24 @@
+{
+  "name": ".NET (isolated)",
+  "image": "mcr.microsoft.com/devcontainers/dotnet:10.0",
+  "remoteUser": "vscode",
+  "containerEnv": {
+    "DOTNET_USE_POLLING_FILE_WATCHER": "true",
+    "DOTNET_WATCH_RESTART_ON_RUDE_EDIT": "true",
+    "ASPNETCORE_URLS": "http://0.0.0.0:5000",
+    "ASPNETCORE_ENVIRONMENT": "Development",
+    "DOTNET_CLI_TELEMETRY_OPTOUT": "1"
+  },
+  "forwardPorts": [5000],
+  "portsAttributes": {
+    "5000": { "label": "ASP.NET app", "onAutoForward": "openBrowser" }
+  },
+  "postCreateCommand": "dotnet restore || echo 'Nothing to restore yet. Create a project with: dotnet new webapi'",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-dotnettools.csdevkit"
+      ]
+    }
+  }
+}

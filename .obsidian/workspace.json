@@ -4,21 +4,21 @@
     "type": "split",
     "children": [
       {
-        "id": "ebe21edc32e1ec85",
+        "id": "767e7e7d0aaeeb7f",
         "type": "tabs",
         "children": [
           {
-            "id": "a38769bf6ffd12fe",
+            "id": "a28dc937d0908a4a",
             "type": "leaf",
             "state": {
               "type": "markdown",
               "state": {
-                "file": "inbox/system-design-interview/News_Feed_System_Design_Bangla.md",
+                "file": "inbox/git/Git bisect with local-only config (worktree + clean-smudge filter).md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "News_Feed_System_Design_Bangla"
+              "title": "Git bisect with local-only config (worktree + clean-smudge filter)"
             }
           }
         ]
@@ -77,16 +77,6 @@
               },
               "icon": "lucide-bookmark",
               "title": "Bookmarks"
-            }
-          },
-          {
-            "id": "76bd03092a601dfd",
-            "type": "leaf",
-            "state": {
-              "type": "word-smith-menu",
-              "state": {},
-              "icon": "word-smith-w",
-              "title": "Word-Smith"
             }
           }
         ]
@@ -192,55 +182,54 @@
       "daily-notes:Open today's daily note": false,
       "templates:Insert template": false,
       "command-palette:Open command palette": false,
-      "bases:Create new base": false,
-      "word-smith:Open the Word-Smith menu": false
+      "bases:Create new base": false
     }
   },
-  "active": "bffaad8378965036",
+  "active": "a28dc937d0908a4a",
   "lastOpenFiles": [
+    "inbox/isolated-dev-containers/README-manual-setup.md",
+    "inbox/isolated-dev-containers/README.md",
+    "file:/Users/anam/Documents/repos/work/universal__worktrees/one-2166/.audit/one-2166.sketch.md",
+    "inbox/isolated-dev-containers/README.txt",
+    "inbox/isolated-dev-containers/node",
+    "inbox/isolated-dev-containers/dotnet",
+    "inbox/isolated-dev-containers/angular",
+    "inbox/isolated-dev-containers",
+    "isolated-dev-containers/node",
+    "isolated-dev-containers/dotnet",
+    "isolated-dev-containers/angular",
+    "isolated-dev-containers/README.txt",
+    "isolated-dev-containers",
+    "inbox/git/Git bisect with local-only config (worktree + post-checkout hook).md",
+    "inbox/git/Git bisect with local-only config (worktree + clean-smudge filter).md",
+    "file:/Users/anam/.claude/jobs/51ced256/tmp/ONE-2414-mr.md",
+    "file:/Users/anam/Documents/repos/work/universal/label-appearing-label-jira.md",
+    "file:/Users/anam/Downloads/KDP-Drawing-Books 2/03-Ages-2-3-My-First-Things/UPLOAD-STEPS.md",
+    "file:/Users/anam/Downloads/KDP-Drawing-Books 2/03-Ages-2-3-My-First-Things/listing.md",
+    "file:/Users/anam/Downloads/KDP-Drawing-Books 2/04-Ages-5-6-How-to-Draw-Catalog/listing.md",
+    "listing.md",
+    "file:/Users/anam/Downloads/KDP-Drawing-Books/01-Ages-2-3-My-First-Birds/listing.md",
+    "inbox/system-design-interview/News_Feed_System_Design_Bangla.md",
     "inbox/article/xcode/X-CODE Garbage Cleanup.md",
-    "inbox/article/xcode",
     "inbox/article/idea/Spice — System Design Blueprint.md",
-    "inbox/article/idea",
     "inbox/article/angular/building-dynamic-forms-in-angular-for-complex-business-workflows.md",
     "inbox/article/angular/code-review-checklist-for-angular-projects-15-things-every-developer-should-check-before-approving-a-pull-request.md",
     "inbox/article/angular/4-ways-to-cancel-http-requests-in-angular-ranked-from-worst-to-best.md",
     "inbox/article/angular/your-angular-app-doesn-t-have-an-error-strategy-it-has-40-catcherrors.md",
     "inbox/article/angular/25-angular-signals-mistakes-you-re-probably-making.md",
-    "inbox/article/angular",
     "inbox/Personal Note/Idea that appears suddenly.md",
-    "inbox/Personal Note",
     "inbox/system-design-interview/News Feed (e.g. Facebook).md",
-    "inbox/system-design-interview/News_Feed_System_Design_Bangla.md",
     "support-images/post-creation-facebook.png",
     "support-images/Normalized store structure.png",
     "support-images/news-feed-architecture.png",
     "support-images/news-feed.png",
-    "support-images",
     "Pasted image 20261117131809.png",
-    "Untitled.base",
     "Untitled.canvas",
     "Word-Smith/ws-settings.md",
     "inbox/ai/Agents.md",
-    "inbox/system-design-interview",
     "inbox/rex/KEYBINDINGS.md",
     "file:/Users/anam/Documents/repos/claude-multi-session-in-web/BUILD.md",
-    "file:/Users/anam/Downloads/spice-handoff-kit/overview.md",
-    "file:/Users/anam/.dotfiles/rex/KEYBINDINGS.md",
-    "inbox/rex",
-    "inbox/untitled folder",
-    "inbox/ai/AI agent task share - cross-project implementation instructions.md",
-    "Word-Smith/ws-structure.md",
-    "Word-Smith",
-    "inbox/nvim/Neovim Jump & Change List Cheatsheet.md",
-    "inbox/OneClient/How one client load dynamic dropdown list.md",
-    "inbox/article/X-CODE Garbage Cleanup.md",
-    "inbox/Claude_Tips/statusline_design.md",
-    "Untitled.md",
-    "trash/inbox/Welcome.md",
-    "another note.md",
     "Untitled 1.canvas",
-    "2026-10-05.md",
     "assets/image 2.png",
     "assets/image.png"
   ]

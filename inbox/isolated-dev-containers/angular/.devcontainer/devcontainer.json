@@ -1,0 +1,27 @@
+{
+  "name": "Angular (isolated)",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24-bookworm",
+  "remoteUser": "node",
+  "mounts": [
+    "source=${localWorkspaceFolderBasename}-node_modules,target=${containerWorkspaceFolder}/node_modules,type=volume"
+  ],
+  "containerEnv": {
+    "CHOKIDAR_USEPOLLING": "true",
+    "WATCHPACK_POLLING": "true",
+    "NG_CLI_ANALYTICS": "false"
+  },
+  "forwardPorts": [4200],
+  "portsAttributes": {
+    "4200": { "label": "Angular dev server", "onAutoForward": "openBrowser" }
+  },
+  "postCreateCommand": "bash .devcontainer/install-deps.sh",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "angular.ng-template",
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode"
+      ]
+    }
+  }
+}
